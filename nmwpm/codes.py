@@ -74,7 +74,7 @@ class CSSCode:
         "biased", # Z errors far more likely
         "x_only",
         "y_only",
-        "pauli" # general X/Y/Z channel, set by probability_x_error, probability_y_error and probability_z_error
+        "pauli" # custom probabilities of errors
     )
 
     def add_noise_to_circuit(self, probability_error, noise_model="depolarizing", bias=10.0, probability_x_error = 1 / 3, probability_y_error = 1 / 3, probability_z_error = 1 / 3):

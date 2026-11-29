@@ -1,4 +1,5 @@
 import numpy as np
+import torch
 
 # This is the "neural" part of NMWPM
 # The original paper authors used neural networks to predict the probability that each pair of fired stabilizers should be matched, which gives the edge weights
@@ -26,9 +27,13 @@ def qubit_targets(error_x, error_z):
     # for each qubit, the vectors of its X stabilizers and its Z stabilizers are averaged separately, then all of the qubits share information with each other using 2 transformer layers
     # then the probabilities of each type of error are calculated for each qubit and the weights are handed off to standard MWPM
 
-# we need some way of figuring out the position of each stabilizer
-def positional_encoding():
-    pass
+# we need some way of figuring out the position of each stabilizer and qubit
+# from the original All You Need Is Attention paper - sinusoidal encoding
+def generate_positional_embedding(positions, embedding_dimension):
+    half_dimension = embedding_dimension // 2 # half to sine, half to cosine
+    frequencies = 10000.0 ** (-torch.arange(half_dimension, dtype=torch.float32) * 2 / embedding_dimension)
+    scaled_positions = positions[:, None] * frequencies[None, :]
+    return torch.cat([torch.sin(scaled_positions), torch.cos(scaled_positions)], dim=1)
 
 # the original authors used 4 graph layers + 2 transformer layers
 def mlp():
