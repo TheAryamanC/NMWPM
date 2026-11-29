@@ -1,5 +1,6 @@
 import numpy as np
 import torch
+import torch.nn as nn
 
 # This is the "neural" part of NMWPM
 # The original paper authors used neural networks to predict the probability that each pair of fired stabilizers should be matched, which gives the edge weights
@@ -36,18 +37,23 @@ def generate_positional_embedding(positions, embedding_dimension):
     return torch.cat([torch.sin(scaled_positions), torch.cos(scaled_positions)], dim=1)
 
 # the original authors used 4 graph layers + 2 transformer layers
-def mlp():
+# mlp used for feature transformations
+def mlp(input_dimension, hidden_dimension, output_dimension):
+    return nn.Sequential(
+        nn.Linear(input_dim, hidden_dim),
+        nn.ReLU(),
+        nn.Linear(hidden_dim, output_dim)
+    )
+
+class AttentionLayer(nn.Module):
     pass
 
-class AttentionLayer:
+class Encoder(nn.Module):
     pass
 
-class Encoder:
-    pass
-
-class QubitErrorPredictor:
+class QubitErrorPredictor(Encoder):
     pass
 
 # and then actually building the model
-def model():
+def model(code, code_configuration):
     pass
