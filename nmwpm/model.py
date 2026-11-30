@@ -26,11 +26,11 @@ def qubit_targets(error_x, error_z):
     # the input is the syndrome
     # then each stabilizer (fired or not) is turned into a vector and they share information with each other using 4 graph layers
     # for each qubit, the vectors of its X stabilizers and its Z stabilizers are averaged separately, then all of the qubits share information with each other using 2 transformer layers
-    # then the probabilities of each type of error are calculated for each qubit and the weights are handed off to standard MWPM
+    # then the probabilities of each type of error are calculated for each qubit and the weights are calculated and handed off to standard MWPM
 
-# we need some way of figuring out the position of each stabilizer and qubit
-# from the original All You Need Is Attention paper - sinusoidal encoding
-def generate_positional_embedding(positions, embedding_dimension):
+# we need some way of figuring out the position of each stabilizer
+# from the original Attention Is All You Need paper - sinusoidal encoding
+def generate_positional_encoding(positions, embedding_dimension):
     half_dimension = embedding_dimension // 2 # half to sine, half to cosine
     frequencies = 10000.0 ** (-torch.arange(half_dimension, dtype=torch.float32) * 2 / embedding_dimension)
     scaled_positions = positions[:, None] * frequencies[None, :]
@@ -40,20 +40,35 @@ def generate_positional_embedding(positions, embedding_dimension):
 # mlp used for feature transformations
 def mlp(input_dimension, hidden_dimension, output_dimension):
     return nn.Sequential(
-        nn.Linear(input_dim, hidden_dim),
+        nn.Linear(input_dimension, hidden_dimension),
         nn.ReLU(),
-        nn.Linear(hidden_dim, output_dim)
+        nn.Linear(hidden_dimension, output_dimension)
     )
 
-class AttentionLayer(nn.Module):
-    pass
+# this will be the graph layer which gives attention to neighboring stabilizers
+class StabilizerAttentionLayer(nn.Module):
+    def __init__(self):
+        super().__init__()
 
-class Encoder(nn.Module):
-    pass
+    def forward(self):
+        pass
 
-class QubitErrorPredictor(Encoder):
-    pass
+# this is the encoder which takes in the syndrome, determines the stabilizer vectors and applies the graph layers
+class StabilizerEncoder(nn.Module):
+    def __init__(self):
+        super().__init__()
+
+    def forward(self):
+        pass
+
+# this is the full network, which runs the encoder and applies the transformer layers, and ends up with 4 logits for each qubit
+class QubitErrorPredictor(StabilizerEncoder):
+    def __init__(self):
+        super().__init__()
+
+    def forward(self):
+        pass
 
 # and then actually building the model
-def model(code, code_configuration):
+def build_model(code, code_configuration):
     pass
