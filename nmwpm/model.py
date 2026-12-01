@@ -47,28 +47,20 @@ def mlp(input_dimension, hidden_dimension, output_dimension):
 
 # this will be the graph layer which gives attention to neighboring stabilizers
 class StabilizerAttentionLayer(nn.Module):
-    def __init__(self):
+    def __init__(self, hidden_dimension, number_of_heads):
         super().__init__()
 
-    def forward(self):
+    def forward(self, stabilizer_vectors, adjacency_matrix):
         pass
 
-# this is the encoder which takes in the syndrome, determines the stabilizer vectors and applies the graph layers
-class StabilizerEncoder(nn.Module):
-    def __init__(self):
+# this is the full network, which takes in the syndrome, runs the graph and transformer layers, and ends up with 4 logits for each qubit
+class QubitErrorPredictor(nn.Module):
+    def __init__(self, code, hidden_dimension, number_of_heads, number_of_stabilizer_layers, number_of_qubit_layers):
         super().__init__()
 
-    def forward(self):
-        pass
-
-# this is the full network, which runs the encoder and applies the transformer layers, and ends up with 4 logits for each qubit
-class QubitErrorPredictor(StabilizerEncoder):
-    def __init__(self):
-        super().__init__()
-
-    def forward(self):
+    def forward(self, syndrome):
         pass
 
 # and then actually building the model
 def build_model(code, code_configuration):
-    pass
+    return QubitErrorPredictor(code, ...)
