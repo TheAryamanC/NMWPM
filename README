@@ -2,4 +2,7 @@ This repo contains my work for SPIE Quantum West. I am working on improving the 
 
 11/24:
 -So far, I've created the rotated surface and toric code interfaces that are needed.
--Next is building the neural networks.
+
+12/4:
+-Main neural net is built
+-Next is training it
