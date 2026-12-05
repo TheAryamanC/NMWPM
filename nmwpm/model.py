@@ -194,6 +194,21 @@ class QubitErrorPredictor(nn.Module):
         self.qubit_mlp = mlp(3 * hidden_dimension + 2, hidden_dimension, hidden_dimension)
         self.qubit_norm = nn.LayerNorm(hidden_dimension)
 
+        # 4. transformer layers
+        # every qubit looks at every other qubit (not just its neighbors), so qubits that compete to explain the same fired stabilizers can adjust each other
+        # we use PyTorch's standard transformer layer: attention, add the input back, LayerNorm, then an mlp (same size as hidden_dimension), add the input back, LayerNorm
+        # it also has dropout (randomly zeroing 10% of the numbers during training), which is switched off when the model is put in evaluation mode with model.eval()
+        # with 0 layers, this step is skipped
+        if number_of_qubit_layers == 0:
+            self.qubit_transformer = None
+        else:
+            transformer_layer = nn.TransformerEncoderLayer(hidden_dimension, number_of_heads, dim_feedforward=hidden_dimension, batch_first=True)
+            self.qubit_transformer = nn.TransformerEncoder(transformer_layer, number_of_qubit_layers, enable_nested_tensor=False) # makes number_of_qubit_layers copies of the layer
+
+        # 5. error logits for each qubit
+        # one linear layer turns each qubit vector into 4 scores (logits), one for each type of error in ERROR_TYPES
+        self.error_layer = nn.Linear(hidden_dimension, len(ERROR_TYPES))
+
     def forward(self, syndrome):
         # 1. syndrome -> initial stabilizer vectors
         # the syndrome has one row per run and one column per stabilizer (1 = fired) - the boundary stabilizer is always 1
@@ -248,8 +263,12 @@ class QubitErrorPredictor(nn.Module):
         qubit_vectors = self.qubit_norm(self.qubit_mlp(qubit_vectors))
 
         # 4. transformer layers
+        if self.qubit_transformer is not None:
+            qubit_vectors = self.qubit_transformer(qubit_vectors)
 
         # 5. error logits for each qubit
+        # shape (runs, qubits, 4) - softmax turns these into the probabilities of I, X, Z and Y (that happens later, in the decoder)
+        return self.error_layer(qubit_vectors)
 
 # and then actually building the model
 def build_model(code, code_configuration):
