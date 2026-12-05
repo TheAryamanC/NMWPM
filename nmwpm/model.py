@@ -1,6 +1,14 @@
-import numpy as np
 import torch
 import torch.nn as nn
+
+from .codes import CSSCode, check_integer
+
+# input checks
+def check_tensor(name, value, number_of_dimensions):
+    if not isinstance(value, torch.Tensor):
+        raise TypeError(f"{name} must be a torch tensor")
+    if value.dim() != number_of_dimensions:
+        raise ValueError(f"{name} must have {number_of_dimensions} dimensions, but it has {value.dim()}")
 
 # This is the "neural" part of NMWPM
 # The original paper authors used neural networks to predict the probability that each pair of fired stabilizers should be matched, which gives the edge weights
@@ -9,13 +17,7 @@ import torch.nn as nn
 # First we need to explicitly define the predictions
 ERROR_TYPES = ("I", "X", "Z", "Y") # I(dentity) is no error, Y is X and Z together
 
-# Each qubit has two binary variables, whether it has an X error and whether it has a Z error (both means Y), so we need to convert these into a single index to determine the type of error from the tuple above
-# This can easily be done by bitshifting
-def qubit_targets(error_x, error_z):
-    return np.asarray(error_x, np.int64) | (np.asarray(error_z, np.int64) << 1)
-
 # Ok, now we are going to follow a very similar architecture to the original paper's authors'
-
 # In the original paper (at a very high/basic level)
     # the input is the syndrome (a bit string)
     # then each stabilizer (fired or not) is turned into a vector
@@ -26,29 +28,40 @@ def qubit_targets(error_x, error_z):
     # the input is the syndrome
     # then each stabilizer (fired or not) is turned into a vector and they share information with each other using 4 graph layers
     # for each qubit, the vectors of its X stabilizers and its Z stabilizers are averaged separately, then all of the qubits share information with each other using 2 transformer layers
-    # then the probabilities of each type of error are calculated for each qubit and the weights are calculated and handed off to standard MWPM
+    # then 4 scores (logits) are calculated for each qubit, one for each type of error
+    # the decoder then turns these into probabilities, calculates the weights from them and hands them off to standard MWPM
 
 # we need some way of figuring out the position of each stabilizer
 # from the original Attention Is All You Need paper - sinusoidal encoding
 def generate_positional_encoding(positions, embedding_dimension):
+    check_tensor("positions", positions, 1)
+    if not positions.is_floating_point():
+        raise TypeError("positions must be a tensor of floats")
+    check_integer("embedding_dimension", embedding_dimension, 2)
+    if embedding_dimension % 2 != 0:
+        raise ValueError("embedding_dimension must be even, since half is sine and half is cosine")
     half_dimension = embedding_dimension // 2 # half to sine, half to cosine
     frequencies = 10000.0 ** (-torch.arange(half_dimension, dtype=torch.float32) * 2 / embedding_dimension)
     scaled_positions = positions[:, None] * frequencies[None, :]
     return torch.cat([torch.sin(scaled_positions), torch.cos(scaled_positions)], dim=1)
 
-# the original authors used 4 graph layers + 2 transformer layers
 # mlp used for feature transformations
 def mlp(input_dimension, hidden_dimension, output_dimension):
+    check_integer("input_dimension", input_dimension, 1)
+    check_integer("hidden_dimension", hidden_dimension, 1)
+    check_integer("output_dimension", output_dimension, 1)
     return nn.Sequential(
         nn.Linear(input_dimension, hidden_dimension),
         nn.ReLU(),
         nn.Linear(hidden_dimension, output_dimension)
     )
 
-# this will be the graph layer which gives attention to neighboring stabilizers
-class StabilizerAttentionLayer(nn.Module):
+# this will be the graph layer which gives attention to neighboring nodes (stabilizers here, detectors in the circuit-level network)
+class GraphAttentionLayer(nn.Module):
     def __init__(self, hidden_dimension, number_of_heads):
         super().__init__()
+        check_integer("hidden_dimension", hidden_dimension, 1)
+        check_integer("number_of_heads", number_of_heads, 1)
         self.hidden_dimension = hidden_dimension
 
         # normalizes the vectors before attention
@@ -108,6 +121,16 @@ class StabilizerAttentionLayer(nn.Module):
 
     # this takes in a vector corresponding to each stabilizer and returns the updated vector
     def forward(self, stabilizer_vectors, adjacency_matrix):
+        check_tensor("stabilizer_vectors", stabilizer_vectors, 3)
+        if stabilizer_vectors.shape[-1] != self.hidden_dimension:
+            raise ValueError(f"each stabilizer vector must have size {self.hidden_dimension}, but it has size {stabilizer_vectors.shape[-1]}")
+        check_tensor("adjacency_matrix", adjacency_matrix, 2)
+        if adjacency_matrix.dtype != torch.bool:
+            raise TypeError("adjacency_matrix must be a tensor of booleans")
+        number_of_nodes = stabilizer_vectors.shape[1]
+        if adjacency_matrix.shape != (number_of_nodes, number_of_nodes):
+            raise ValueError(f"adjacency_matrix must have shape ({number_of_nodes}, {number_of_nodes}), but it has shape {tuple(adjacency_matrix.shape)}")
+
         # attention, then add the input back so no information is lost
         stabilizer_vectors = self.attention(self.attention_norm(stabilizer_vectors), adjacency_matrix) + stabilizer_vectors
 
@@ -116,9 +139,20 @@ class StabilizerAttentionLayer(nn.Module):
         return stabilizer_vectors
 
 # this is the full network, which takes in the syndrome, runs the graph and transformer layers, and ends up with 4 logits for each qubit
+# the original authors used 4 graph layers + 2 transformer layers, and so do all of the released models
 class QubitErrorPredictor(nn.Module):
     def __init__(self, code, hidden_dimension, number_of_heads, number_of_stabilizer_layers, number_of_qubit_layers):
         super().__init__()
+        if not isinstance(code, CSSCode):
+            raise TypeError("code must be a ToricCode or a RotatedSurfaceCode")
+        check_integer("hidden_dimension", hidden_dimension, 4)
+        if hidden_dimension % 4 != 0:
+            raise ValueError("hidden_dimension must be divisible by 4, since the stabilizer vector is split into quarters")
+        check_integer("number_of_heads", number_of_heads, 1)
+        check_integer("number_of_stabilizer_layers", number_of_stabilizer_layers, 0)
+        check_integer("number_of_qubit_layers", number_of_qubit_layers, 0)
+        if number_of_qubit_layers > 0 and hidden_dimension % number_of_heads != 0:
+            raise ValueError("hidden_dimension must be divisible by number_of_heads, since PyTorch's transformer layer splits the vector between the heads")
 
         # 1. syndrome -> initial stabilizer vectors
         # each stabilizer vector is built from 5 pieces: coordinates, type, position, positional encoding and a learned ID
@@ -167,7 +201,7 @@ class QubitErrorPredictor(nn.Module):
         # 2. graph layers
         # which stabilizers are neighbors: they share a qubit, or one of them is the boundary and the other is next to it
         self.register_buffer("adjacency_matrix", torch.tensor(code.adjacency_matrix))
-        self.stabilizer_layers = nn.ModuleList(StabilizerAttentionLayer(hidden_dimension, number_of_heads) for _ in range(number_of_stabilizer_layers))
+        self.stabilizer_layers = nn.ModuleList(GraphAttentionLayer(hidden_dimension, number_of_heads) for _ in range(number_of_stabilizer_layers))
 
         # 3. average into qubit vectors
         # for each qubit, we need to know which X-type and which Z-type stabilizers watch it
@@ -210,6 +244,13 @@ class QubitErrorPredictor(nn.Module):
         self.error_layer = nn.Linear(hidden_dimension, len(ERROR_TYPES))
 
     def forward(self, syndrome):
+        check_tensor("syndrome", syndrome, 2)
+        number_of_nodes = self.stabilizer_ids.num_embeddings
+        if syndrome.shape[1] != number_of_nodes:
+            raise ValueError(f"syndrome must have {number_of_nodes} columns (one per stabilizer, plus the boundary stabilizer on the rotated surface code), but it has {syndrome.shape[1]}")
+        if ((syndrome != 0) & (syndrome != 1)).any():
+            raise ValueError("syndrome must only contain 0 and 1")
+
         # 1. syndrome -> initial stabilizer vectors
         # the syndrome has one row per run and one column per stabilizer (1 = fired) - the boundary stabilizer is always 1
         number_of_runs = syndrome.shape[0]
@@ -272,4 +313,15 @@ class QubitErrorPredictor(nn.Module):
 
 # and then actually building the model
 def build_model(code, code_configuration):
-    return QubitErrorPredictor(code, ...)
+    if not isinstance(code_configuration, dict):
+        raise TypeError("code_configuration must be a dictionary")
+    missing_keys = [key for key in ("hidden_dim", "num_heads", "gnn_layers", "qubit_layers") if key not in code_configuration]
+    if missing_keys:
+        raise ValueError(f"code_configuration is missing {', '.join(missing_keys)}")
+    return QubitErrorPredictor(
+        code,
+        hidden_dimension=code_configuration["hidden_dim"],
+        number_of_heads=code_configuration["num_heads"],
+        number_of_stabilizer_layers=code_configuration["gnn_layers"],
+        number_of_qubit_layers=code_configuration["qubit_layers"]
+    )
