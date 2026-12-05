@@ -169,6 +169,31 @@ class QubitErrorPredictor(nn.Module):
         self.register_buffer("adjacency_matrix", torch.tensor(code.adjacency_matrix))
         self.stabilizer_layers = nn.ModuleList(StabilizerAttentionLayer(hidden_dimension, number_of_heads) for _ in range(number_of_stabilizer_layers))
 
+        # 3. average into qubit vectors
+        # for each qubit, we need to know which X-type and which Z-type stabilizers watch it
+        # every qubit is watched by 1 or 2 stabilizers of each type (only 1 on the edge of the rotated surface code)
+        # stabilizer_index[type, qubit] holds those stabilizers in 2 slots, and stabilizer_mask marks which slots are used (an unused slot holds 0)
+        stabilizer_index = torch.zeros(2, code.number_of_qubits, 2, dtype=torch.long)
+        stabilizer_mask = torch.zeros(2, code.number_of_qubits, 2, dtype=torch.bool)
+        for stabilizer_type in (0, 1):
+            for qubit in range(code.number_of_qubits):
+                stabilizers = code.qubit_to_stabilizer[stabilizer_type][qubit]
+                if not 1 <= len(stabilizers) <= 2:
+                    raise ValueError(f"qubit {qubit} is watched by {len(stabilizers)} stabilizers of type {stabilizer_type}, but this model needs 1 or 2")
+                stabilizer_index[stabilizer_type, qubit, :len(stabilizers)] = torch.tensor(stabilizers)
+                stabilizer_mask[stabilizer_type, qubit, :len(stabilizers)] = True
+
+        # these come straight from the code, so they are not saved with the model (persistent=False)
+        self.register_buffer("qubit_stabilizer_index", stabilizer_index, persistent=False)
+        self.register_buffer("qubit_stabilizer_mask", stabilizer_mask, persistent=False)
+
+        # a learned ID for each qubit
+        self.qubit_ids = nn.Embedding(code.number_of_qubits, hidden_dimension)
+
+        # the 2 averages, the 2 counts and the ID are combined into one vector by an mlp, which is then normalized
+        self.qubit_mlp = mlp(3 * hidden_dimension + 2, hidden_dimension, hidden_dimension)
+        self.qubit_norm = nn.LayerNorm(hidden_dimension)
+
     def forward(self, syndrome):
         # 1. syndrome -> initial stabilizer vectors
         # the syndrome has one row per run and one column per stabilizer (1 = fired) - the boundary stabilizer is always 1
@@ -199,6 +224,28 @@ class QubitErrorPredictor(nn.Module):
             stabilizer_vectors = layer(stabilizer_vectors, self.adjacency_matrix)
 
         # 3. average into qubit vectors
+        # 1 for a used slot and 0 for an unused one - shape (2 types, qubits, 2 slots)
+        mask = self.qubit_stabilizer_mask.float()
+
+        # how many stabilizers of each type watch each qubit (1 or 2) - shape (2 types, qubits)
+        counts = mask.sum(dim=-1)
+
+        # pick out the vectors of the stabilizers watching each qubit - shape (runs, 2 types, qubits, 2 slots, hidden_dimension)
+        watching_vectors = stabilizer_vectors[:, self.qubit_stabilizer_index]
+
+        # average them, leaving out the unused slots - shape (runs, 2 types, qubits, hidden_dimension)
+        # X-type and Z-type are averaged separately, because they detect different errors
+        averages = (watching_vectors * mask[..., None]).sum(dim=-2) / counts[..., None]
+        x_type_averages = averages[:, 0]
+        z_type_averages = averages[:, 1]
+
+        # the counts and IDs are the same in every run, so they are copied once for each run
+        qubit_counts = counts.T.expand(number_of_runs, -1, -1) # shape (runs, qubits, 2)
+        qubit_ids = self.qubit_ids.weight.expand(number_of_runs, -1, -1)
+
+        # join the 4 pieces into one long vector for each qubit, then combine them with the mlp and normalize
+        qubit_vectors = torch.cat([x_type_averages, z_type_averages, qubit_counts, qubit_ids], dim=-1)
+        qubit_vectors = self.qubit_norm(self.qubit_mlp(qubit_vectors))
 
         # 4. transformer layers
 
