@@ -139,7 +139,7 @@ class GraphAttentionLayer(nn.Module):
         return stabilizer_vectors
 
 # this is the full network, which takes in the syndrome, runs the graph and transformer layers, and ends up with 4 logits for each qubit
-# the original authors used 4 graph layers + 2 transformer layers, and so do all of the released models
+# the original authors used 4 graph layers + 2 transformer layers
 class QubitErrorPredictor(nn.Module):
     def __init__(self, code, hidden_dimension, number_of_heads, number_of_stabilizer_layers, number_of_qubit_layers):
         super().__init__()
@@ -185,7 +185,7 @@ class QubitErrorPredictor(nn.Module):
 
         # now the parts that are learned during training
         # keep them in this order - the order they are created in decides their starting random weights
-        # each fact is turned into a quarter-size vector (the mlp hidden size is also a quarter, as in the released models - the original paper uses hidden_dimension)
+        # each fact is turned into a quarter-size vector (the mlp hidden size is also a quarter - the original paper uses hidden_dimension)
         self.coordinates_mlp = mlp(2, quarter_dimension, quarter_dimension)
         self.position_mlp = mlp(positions.shape[1], quarter_dimension, quarter_dimension)
         self.positional_encoding_mlp = mlp(positional_encoding_dimension, quarter_dimension, quarter_dimension)
@@ -315,13 +315,13 @@ class QubitErrorPredictor(nn.Module):
 def build_model(code, code_configuration):
     if not isinstance(code_configuration, dict):
         raise TypeError("code_configuration must be a dictionary")
-    missing_keys = [key for key in ("hidden_dim", "num_heads", "gnn_layers", "qubit_layers") if key not in code_configuration]
+    missing_keys = [key for key in ("hidden_dimension", "number_of_heads", "number_of_stabilizer_layers", "number_of_qubit_layers") if key not in code_configuration]
     if missing_keys:
         raise ValueError(f"code_configuration is missing {', '.join(missing_keys)}")
     return QubitErrorPredictor(
         code,
-        hidden_dimension=code_configuration["hidden_dim"],
-        number_of_heads=code_configuration["num_heads"],
-        number_of_stabilizer_layers=code_configuration["gnn_layers"],
-        number_of_qubit_layers=code_configuration["qubit_layers"]
+        hidden_dimension=code_configuration["hidden_dimension"],
+        number_of_heads=code_configuration["number_of_heads"],
+        number_of_stabilizer_layers=code_configuration["number_of_stabilizer_layers"],
+        number_of_qubit_layers=code_configuration["number_of_qubit_layers"]
     )
