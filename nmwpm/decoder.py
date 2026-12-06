@@ -1,17 +1,57 @@
 # Now that we have the models, we need to take the output (probabilities) and hand then to a decoder that actually performs MWPM to do the error correction
 
 import numpy as np
+import torch
+
+from .codes import CSSCode
+from .model import QubitErrorPredictor
 
 # we need a way of getting those probabilities in the first place
 class Decoder:
-    def __init__(self):
-        pass
+    # code: the ToricCode or RotatedSurfaceCode the network was trained on
+    # model: the trained QubitErrorPredictor
+    # device: where the network runs ("cpu" or "cuda") - by default the GPU if there is one
+    def __init__(self, code, model, device=None):
+        if not isinstance(code, CSSCode):
+            raise TypeError("code must be a ToricCode or a RotatedSurfaceCode")
+        if not isinstance(model, QubitErrorPredictor):
+            raise TypeError("model must be a QubitErrorPredictor")
+        if model.qubit_ids.num_embeddings != code.number_of_qubits or model.stabilizer_ids.num_embeddings != code.number_of_nodes:
+            raise ValueError("model was built for a different code (the numbers of qubits or stabilizers do not match)")
 
-    def logits_to_error_probabilities(self):
+        self.code = code
+        self.device = device if device is not None else ("cuda" if torch.cuda.is_available() else "cpu")
+
+        # the network is only used to make predictions here, so it is put in evaluation mode
+        # this switches off dropout, which randomly zeroes numbers during training and would make the predictions random
+        self.model = model.to(self.device).eval()
+
+    # syndromes: one row per run, one column per stabilizer (1 = fired)
+    # returns the probabilities of I, X, Z and Y (in the order of model.ERROR_TYPES) for each qubit - shape (runs, qubits, 4)
+    def logits_to_error_probabilities(self, syndromes):
+        syndromes = np.asarray(syndromes)
+        if syndromes.ndim != 2 or syndromes.shape[1] != self.code.number_of_stabilizers:
+            raise ValueError(f"syndromes must have one row per run and {self.code.number_of_stabilizers} columns, but it has shape {syndromes.shape}")
+        if not np.isin(syndromes, (0, 1)).all():
+            raise ValueError("syndromes must only contain 0 and 1")
+
         # 1. add the boundary column (always 1) for the rotated surface code
+        network_input = np.ones((syndromes.shape[0], self.code.number_of_nodes), dtype=np.int64)
+        network_input[:, :self.code.number_of_stabilizers] = syndromes
+        network_input = torch.as_tensor(network_input, device=self.device)
+
         # 2. run the network, then turn its 4 scores per qubit into probabilities (softmax)
-        # 3. for each run, find the correlated correction
-        # 4. find which logical operators the correction flips
+        # no_grad: we are only making predictions, so PyTorch does not need to keep track of gradients (faster, less memory)
+        with torch.no_grad():
+            error_scores = self.model(network_input)
+        error_probabilities = torch.softmax(error_scores, dim=-1)
+
+        # back to a numpy array on the CPU, since PyMatching works with numpy
+        return error_probabilities.cpu().numpy()
+
+    def decode_syndromes(self):
+        # 1. for each run, find the correlated correction
+        # 2. find which logical operators the correction flips
         pass
 
 # probabilities are kept at least this far from 0 and 1, so the weight never needs log(0)
