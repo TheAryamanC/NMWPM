@@ -2,10 +2,22 @@
 
 import numpy as np
 
+# we need a way of getting those probabilities in the first place
+class Decoder:
+    def __init__(self):
+        pass
+
+    def logits_to_error_probabilities(self):
+        # 1. add the boundary column (always 1) for the rotated surface code
+        # 2. run the network, then turn its 4 scores per qubit into probabilities (softmax)
+        # 3. for each run, find the correlated correction
+        # 4. find which logical operators the correction flips
+        pass
+
 # probabilities are kept at least this far from 0 and 1, so the weight never needs log(0)
 SMALLEST_PROBABILITY = 1e-7
 
-# MWPM needs a weight for each qubit, and the network gives a probability that each qubit has an error
+# now with these probabilities, we need to create the weights for MWPM
 # the weight is log((1 - p) / p): likely errors get a small (or negative) weight, unlikely errors get a large weight
 # MWPM picks the correction with the smallest total weight, which is then the most likely correction
 def error_probability_to_graph_weight(error_probabilities):
