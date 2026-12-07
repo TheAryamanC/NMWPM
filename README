@@ -6,6 +6,9 @@ This repo contains my work for SPIE Quantum West. I am working on improving the 
 12/4:
 -Main neural net is built
 
-!2/5:
+12/5:
 -Training is done
--Next is reading results from training
+
+12/6:
+-Decoder is implemented
+-Next is realistic noise models instead of ideal ones (same template)
