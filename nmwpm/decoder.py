@@ -51,10 +51,28 @@ class Decoder:
         # back to a numpy array on the CPU, since PyMatching works with numpy
         return error_probabilities.cpu().numpy()
 
-    def decode_syndromes(self):
-        # 1. for each run, find the correlated correction
-        # 2. find which logical operators the correction flips
-        pass
+    # syndromes: one row per run, one column per stabilizer (1 = fired)
+    # returns one row per run, in the same layout as code.error_parities (1 = the decoder thinks that logical operator was flipped)
+    def decode_syndromes(self, syndromes):
+        syndromes = np.asarray(syndromes)
+        if syndromes.ndim != 2 or syndromes.shape[1] != self.code.number_of_stabilizers:
+            raise ValueError(f"syndromes must have one row per run and {self.code.number_of_stabilizers} columns, but it has shape {syndromes.shape}")
+
+        # runs where no stabilizer fired need no correction, so their answer is "nothing flipped" (all 0)
+        # only the other runs are sent through the network and MWPM
+        logical_flips = np.zeros((syndromes.shape[0], 2 * self.code.number_of_logical_errors), dtype=np.uint8)
+        runs_with_fired_stabilizers = np.flatnonzero(syndromes.any(axis=1))
+        if len(runs_with_fired_stabilizers) == 0:
+            return logical_flips
+        error_probabilities = self.logits_to_error_probabilities(syndromes[runs_with_fired_stabilizers])
+
+        for run, probabilities in zip(runs_with_fired_stabilizers, error_probabilities):
+            # 1. find the correlated correction
+            x_correction, z_correction = correlated_correction(self.code, syndromes[run], probabilities)
+
+            # 2. find which logical operators the correction flips
+            logical_flips[run] = self.code.error_parities(x_correction[None], z_correction[None])[0]
+        return logical_flips
 
 # probabilities are kept at least this far from 0 and 1, so the weight never needs log(0)
 SMALLEST_PROBABILITY = 1e-7

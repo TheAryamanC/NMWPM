@@ -126,8 +126,26 @@ class CSSCode:
         for i, error in enumerate(errors):
             x_error, z_error = error.to_numpy()
             x_errors[i], z_errors[i] = x_error, z_error
-        
+
         return x_errors, z_errors, syndrome
+
+    # which logical operators a set of errors (or a correction) flips
+    # an error flips a logical operator if it overlaps that operator's qubits an odd number of times, with the other kind of error:
+    #   Z errors on the qubits of an X logical operator (logical_errors[0]) flip it
+    #   X errors on the qubits of a Z logical operator (logical_errors[1]) flip it
+    # x_errors, z_errors: one row per run, one column per qubit (1 = error)
+    # returns one row per run: first one column per X logical operator, then one column per Z logical operator (1 = flipped)
+    def error_parities(self, x_errors, z_errors):
+        x_errors, z_errors = np.asarray(x_errors), np.asarray(z_errors)
+        if x_errors.ndim != 2 or x_errors.shape[1] != self.number_of_qubits or x_errors.shape != z_errors.shape:
+            raise ValueError(f"x_errors and z_errors must both have one row per run and {self.number_of_qubits} columns, but they have shapes {x_errors.shape} and {z_errors.shape}")
+        if not (np.isin(x_errors, (0, 1)).all() and np.isin(z_errors, (0, 1)).all()):
+            raise ValueError("x_errors and z_errors must only contain 0 and 1")
+
+        # count the overlaps with each logical operator (matrix product), and keep only odd or even (% 2)
+        x_logical_flips = z_errors.astype(np.int64) @ self.logical_errors[0].T.astype(np.int64) % 2
+        z_logical_flips = x_errors.astype(np.int64) @ self.logical_errors[1].T.astype(np.int64) % 2
+        return np.concatenate([x_logical_flips, z_logical_flips], axis=1).astype(np.uint8)
 
 # In the toric code, blocks on a grid are wrapped into a doughnut (hence toric)
 # Every stabilizer watches 4 blocks
