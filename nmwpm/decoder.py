@@ -1,6 +1,7 @@
 # Now that we have the models, we need to take the output (probabilities) and hand then to a decoder that actually performs MWPM to do the error correction
 
 import numpy as np
+import pymatching
 import scipy.sparse
 import torch
 
@@ -94,3 +95,79 @@ def build_mwpm_graph(code, stabilizer_type):
     faults = scipy.sparse.identity(code.number_of_qubits, dtype=np.uint8, format="csc")
 
     return stabilizers, graph, faults
+
+# runs MWPM on the graph of one type of stabilizer
+#   syndrome: the full syndrome of one run (one bit per stabilizer, both types)
+#   weights: one weight per qubit (from error_probability_to_graph_weight) - negative weights are allowed
+# returns the correction: one number per qubit, 1 = flip it, 0 = leave it alone
+def minimum_weight_correction(code, syndrome, stabilizer_type, weights):
+    stabilizers, graph, faults = build_mwpm_graph(code, stabilizer_type)
+
+    syndrome = np.asarray(syndrome)
+    if syndrome.shape != (code.number_of_stabilizers,):
+        raise ValueError(f"syndrome must have one bit for each of the {code.number_of_stabilizers} stabilizers, but it has shape {syndrome.shape}")
+    if not np.isin(syndrome, (0, 1)).all():
+        raise ValueError("syndrome must only contain 0 and 1")
+    weights = np.asarray(weights, dtype=np.float64)
+    if weights.shape != (code.number_of_qubits,):
+        raise ValueError(f"weights must have one weight for each of the {code.number_of_qubits} qubits, but it has shape {weights.shape}")
+
+    # only the bits of the stabilizers of this type
+    syndrome = syndrome.astype(np.uint8)[stabilizers]
+
+    # if nothing fired and every weight is positive, flipping nothing is the best correction (it has weight 0, and anything else costs more)
+    if not syndrome.any() and (weights > 0).all():
+        return np.zeros(code.number_of_qubits, dtype=np.uint8)
+
+    # build the graph with these weights and let PyMatching find the correction with the smallest total weight
+    # on the rotated surface code, a stabilizer on the edge that watches 2 qubits gives 2 edges to the boundary
+    # PyMatching keeps only the lighter of the two - both flip the same logical operators, so the result is the same either way
+    matching = pymatching.Matching.from_check_matrix(graph, weights=weights, faults_matrix=faults)
+    correction = np.zeros(code.number_of_qubits, dtype=np.uint8)
+    flipped_qubits = matching.decode(syndrome)
+    correction[:len(flipped_qubits)] = flipped_qubits
+    return correction
+
+# correlated matching: finds the X and Z corrections together, using the network's Y probabilities - this is what modern quantum computing system actually do
+#   syndrome: the full syndrome of one run
+#   error_probabilities: one row per qubit with the probabilities of I, X, Z and Y (from logits_to_error_probabilities)
+# returns the X correction and the Z correction (one number per qubit each, 1 = flip)
+def correlated_correction(code, syndrome, error_probabilities):
+    error_probabilities = np.asarray(error_probabilities, dtype=np.float64)
+    if error_probabilities.shape != (code.number_of_qubits, 4):
+        raise ValueError(f"error_probabilities must have one row of 4 probabilities for each of the {code.number_of_qubits} qubits, but it has shape {error_probabilities.shape}")
+    probability_i, probability_x, probability_z, probability_y = error_probabilities.T
+
+    # numerator / denominator, but 0 where the denominator is 0 (instead of dividing by 0)
+    def safe_divide(numerator, denominator):
+        return np.where(denominator > 0, numerator / np.where(denominator > 0, denominator, 1.0), 0.0)
+
+    # X first
+    # Z-type stabilizers (type 1) see the X part of an error, which is there for both X and Y errors
+    x_correction = minimum_weight_correction(code, syndrome, 1, error_probability_to_graph_weight(probability_x + probability_y))
+    # now the Z part, using what we just decided
+    #   a qubit in the X correction has an X or a Y error, so the chance it also has a Z part (a Y) is P(Y) / (P(X) + P(Y))
+    #   any other qubit has no error or a Z error, so the chance of a Z part is P(Z) / (P(I) + P(Z))
+    z_probabilities = np.where(x_correction == 1, safe_divide(probability_y, probability_x + probability_y), safe_divide(probability_z, probability_i + probability_z))
+    z_correction_after_x = minimum_weight_correction(code, syndrome, 0, error_probability_to_graph_weight(z_probabilities))
+
+    # Z first: the same the other way around
+    # X-type stabilizers (type 0) see the Z part of an error, which is there for both Z and Y errors
+    z_correction = minimum_weight_correction(code, syndrome, 0, error_probability_to_graph_weight(probability_z + probability_y))
+    x_probabilities = np.where(z_correction == 1, safe_divide(probability_y, probability_z + probability_y), safe_divide(probability_x, probability_i + probability_x))
+    x_correction_after_z = minimum_weight_correction(code, syndrome, 1, error_probability_to_graph_weight(x_probabilities))
+
+    # how likely the network thinks a pair of corrections is: the sum of log P(error type) over the qubits
+    # each qubit's error type is found the same way as in train.py: I = 0, X = 1, Z = 2, Y = 3
+    log_probabilities = np.log(np.maximum(error_probabilities, SMALLEST_PROBABILITY))
+    qubits = np.arange(code.number_of_qubits)
+    def log_likelihood(x_part, z_part):
+        return float(log_probabilities[qubits, x_part.astype(np.int64) + 2 * z_part.astype(np.int64)].sum())
+
+    x_first_likelihood = log_likelihood(x_correction, z_correction_after_x)
+    z_first_likelihood = log_likelihood(x_correction_after_z, z_correction)
+
+    # keep the more likely pair; if they are equal (allowing for rounding), keep X first
+    if z_first_likelihood > x_first_likelihood + 1e-9 * max(1.0, abs(x_first_likelihood)):
+        return x_correction_after_z, z_correction
+    return x_correction, z_correction_after_x
