@@ -1,6 +1,7 @@
 # Now that we have the models, we need to take the output (probabilities) and hand then to a decoder that actually performs MWPM to do the error correction
 
 import numpy as np
+import scipy.sparse
 import torch
 
 from .codes import CSSCode
@@ -70,3 +71,26 @@ def error_probability_to_graph_weight(error_probabilities):
 
     # p < 0.5 gives a positive weight, p = 0.5 gives 0, and p > 0.5 gives a negative weight (MWPM then prefers to include that qubit)
     return np.log((1.0 - error_probabilities) / error_probabilities)
+
+# the graph MWPM runs on, for one type of stabilizer (0 = X-type, which detects Z errors; 1 = Z-type, which detects X errors)
+#   each stabilizer of that type is a node
+#   each qubit is an edge, between the stabilizers of that type that watch it (or between one stabilizer and the boundary, if only one watches it)
+# PyMatching reads this graph straight from the rows of the stabilizer matrix for that type
+def build_mwpm_graph(code, stabilizer_type):
+    if not isinstance(code, CSSCode):
+        raise TypeError("code must be a ToricCode or a RotatedSurfaceCode")
+    if stabilizer_type not in (0, 1) or isinstance(stabilizer_type, bool):
+        raise ValueError("stabilizer_type must be 0 (X-type) or 1 (Z-type)")
+
+    # which stabilizers are of this type - used later to pick their bits out of the full syndrome
+    stabilizers = np.flatnonzero(code.stabilizer_type == stabilizer_type)
+
+    # one row per stabilizer of this type, one column per qubit (1 = the stabilizer watches the qubit)
+    # PyMatching wants it as a sparse matrix (only the 1s are stored)
+    graph = scipy.sparse.csc_matrix(code.stabilizer_matrix[stabilizers])
+
+    # the faults matrix tells PyMatching what to report for each edge it uses
+    # with the identity matrix, edge (qubit) q reports qubit q, so PyMatching returns which qubits to flip
+    faults = scipy.sparse.identity(code.number_of_qubits, dtype=np.uint8, format="csc")
+
+    return stabilizers, graph, faults
