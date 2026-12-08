@@ -1,6 +1,7 @@
 # In real quantum computing systems, measurements aren't perfect. Neither are gates, and errors can propagate through them too.
 # This isn't really related to the main paper, but just an experiment to show that our results can be applied to more realistic quantum circuits
 # Only for rotated surface codes, because Stim can't generate toric-code circuits
+# Note that in practice, stabilizers aren't used - detectors (things that figure out if stabilizers measurements changed) are used instead
 
 import numbers
 import numpy as np
@@ -34,7 +35,7 @@ BASES = ("z", "x")
 #   before_measure_flip_probability: a measurement gives the wrong answer
 #   after_reset_flip_probability: a reset leaves the qubit in the wrong state
 # Stim also adds the detectors (a stabilizer's result changing between two rounds) and the logical observable
-def make_circuit(basis, distance, error_probability):
+def build_circuit(basis, distance, error_probability):
     if basis not in BASES:
         raise ValueError(f"basis must be one of {BASES}")
     check_integer("distance", distance, 3)
@@ -47,3 +48,14 @@ def make_circuit(basis, distance, error_probability):
 
     # the number of rounds is the distance, so a measurement error needs as many rounds to cause a logical error as a data error needs qubits
     return stim.Circuit.generated(f"surface_code:rotated_memory_{basis}", distance=distance, rounds=distance, after_clifford_depolarization=error_probability, before_round_data_depolarization=error_probability, before_measure_flip_probability=error_probability, after_reset_flip_probability=error_probability)
+
+# the detector error model: Stim's list of every single thing that can go wrong in the circuit (an "error mechanism"), with
+#   its probability
+#   which detectors it fires
+#   whether it flips the logical observable
+# this plays the same role as the stabilizer matrix and logical_errors of the ideal codes, but for the whole circuit
+# decompose_errors=True splits every mechanism into parts that fire at most 2 detectors each (separated by "^"), which is what MWPM needs:
+# for example, a Y error fires detectors of both types, so it is split into its X part and its Z part - the same idea as in the ideal decoder
+def build_detector_error_model(basis, distance, error_probability):
+    # the inputs are checked by build_circuit
+    return build_circuit(basis, distance, error_probability).detector_error_model(decompose_errors=True)
