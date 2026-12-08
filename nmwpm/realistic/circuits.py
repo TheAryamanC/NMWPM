@@ -59,3 +59,19 @@ def build_circuit(basis, distance, error_probability):
 def build_detector_error_model(basis, distance, error_probability):
     # the inputs are checked by build_circuit
     return build_circuit(basis, distance, error_probability).detector_error_model(decompose_errors=True)
+
+# the detector error model rearranged into the arrays the network and PyMatching need
+class DetectorGraph:
+    def __init__(self, detector_error_model, basis, distance):
+        # 1. detectors: coordinates (x, y, t) and type (X or Z)
+
+        # 2. errors and edges: for each possible error, its probability, the detectors it fires, whether it flips the logical observable,
+        #    and its parts (split at "^") - each distinct part is a matching edge
+
+        # 3. matrices built from 1 and 2:
+        #    error -> detectors (for the model)
+        #    error -> edges (for the decoder)
+        #    check matrix and logical matrix (the graph for PyMatching)
+        #    detector adjacency (for the graph layers)
+        #    fixed features of each error (for the model)
+        pass
