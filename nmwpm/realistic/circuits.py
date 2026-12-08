@@ -5,6 +5,7 @@
 
 import numbers
 import numpy as np
+import scipy.sparse
 import stim
 
 # input checks for functions below (the same as in ideal/codes.py)
@@ -152,10 +153,53 @@ class DetectorGraph:
         self.edges = np.array(self.edges, dtype=np.int64)
         self.edge_flips_logical = np.array(self.edge_flips_logical, dtype=np.uint8)
 
-        # 3. matrices built from 1 and 2:
-        #    error -> detectors (for the model)
-        #    error -> edges (for the decoder)
-        #    check matrix and logical matrix (the graph for PyMatching)
-        #    detector adjacency (for the graph layers)
-        #    fixed features of each error (for the model)
-        pass
+        # 3. matrices built from 1 and 2 (sparse, since each error touches only a few detectors and edges)
+        # error -> detectors (for the model): row = error, column = detector, 1 if the error fires the detector
+        # the model uses it to move information between detector vectors and error vectors
+        error_rows = [error for error, detectors in enumerate(self.error_detectors) for _ in detectors]
+        detector_columns = [detector for detectors in self.error_detectors for detector in detectors]
+        self.error_detector_matrix = scipy.sparse.csr_matrix((np.ones(len(detector_columns)), (error_rows, detector_columns)), shape=(self.number_of_errors, self.number_of_detectors))
+
+        # error -> edges (for the decoder): row = error, column = edge, 1 if the edge is one of the error's parts
+        # the decoder uses it to add up the probabilities of all the errors that contain an edge, which gives the edge's weight
+        error_rows = [error for error, edges in enumerate(self.error_edges) for _ in edges]
+        edge_columns = [edge for edges in self.error_edges for edge in edges]
+        self.error_edge_matrix = scipy.sparse.csr_matrix((np.ones(len(edge_columns)), (error_rows, edge_columns)), shape=(self.number_of_errors, self.number_of_edges))
+
+        # check matrix (the graph for PyMatching): row = detector, column = edge, 1 if the edge touches the detector
+        # the same as the stabilizer matrix in the ideal decoder: a boundary edge has only one 1 in its column, and PyMatching connects it to the boundary
+        not_boundary = self.edges[:, 1] != -1
+        detector_rows = np.concatenate([self.edges[:, 0], self.edges[not_boundary, 1]])
+        edge_columns = np.concatenate([np.arange(self.number_of_edges), np.arange(self.number_of_edges)[not_boundary]])
+        self.check_matrix = scipy.sparse.csc_matrix((np.ones(len(detector_rows), dtype=np.uint8), (detector_rows, edge_columns)), shape=(self.number_of_detectors, self.number_of_edges))
+
+        # logical matrix (for PyMatching): 1 row, column = edge, 1 if the edge flips the logical observable
+        # PyMatching adds up the columns of the matched edges to say whether the correction flips the logical qubit
+        self.logical_matrix = scipy.sparse.csc_matrix(self.edge_flips_logical.reshape(1, -1))
+
+        # detector adjacency (for the graph layers): two detectors are neighbors if some error fires both of them
+        # (like stabilizers that share a qubit in the ideal model), and every detector is its own neighbor
+        self.adjacency_matrix = np.eye(self.number_of_detectors, dtype=bool)
+        for detectors in self.error_detectors:
+            self.adjacency_matrix[np.ix_(detectors, detectors)] = True
+
+        # fixed features of each error (for the model), one row per error, 7 columns:
+        #   number of X-type detectors it fires, number of Z-type detectors it fires, whether it flips the logical observable,
+        #   number of parts, whether one of its parts is a boundary edge,
+        #   time span of its detectors (last round - first round), average round of its detectors divided by the number of rounds (= distance)
+        # an error that fires no detectors (only flips the logical observable) gets 0 for the time span and average round
+        detector_rounds = self.detector_coordinates[:, 2]
+        is_boundary_edge = ~not_boundary
+        self.error_features = np.zeros((self.number_of_errors, 7), dtype=np.float32)
+        for error in range(self.number_of_errors):
+            detectors = self.error_detectors[error]
+            edges = self.error_edges[error]
+            types = self.detector_types[detectors]
+            self.error_features[error, 0] = np.count_nonzero(types == 0)
+            self.error_features[error, 1] = np.count_nonzero(types == 1)
+            self.error_features[error, 2] = self.error_flips_logical[error]
+            self.error_features[error, 3] = len(edges)
+            self.error_features[error, 4] = is_boundary_edge[edges].any()
+            if len(detectors) > 0:
+                self.error_features[error, 5] = np.ptp(detector_rounds[detectors])
+                self.error_features[error, 6] = detector_rounds[detectors].mean() / distance

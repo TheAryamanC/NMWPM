@@ -11,4 +11,7 @@ This repo contains my work for SPIE Quantum West. I am working on improving the 
 
 12/6:
 -Decoder is implemented
--Next is realistic noise models instead of ideal ones (same template)
+
+12/7:
+-Add realistic noise models instead of ideal ones (same template)
+-Next is building the neural network and training it
