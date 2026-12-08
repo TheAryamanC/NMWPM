@@ -63,7 +63,31 @@ def build_detector_error_model(basis, distance, error_probability):
 # the detector error model rearranged into the arrays the network and PyMatching need
 class DetectorGraph:
     def __init__(self, detector_error_model, basis, distance):
+        if not isinstance(detector_error_model, stim.DetectorErrorModel):
+            raise TypeError("detector_error_model must be a stim.DetectorErrorModel")
+        if basis not in BASES:
+            raise ValueError(f"basis must be one of {BASES}")
+        check_integer("distance", distance, 3)
+        if distance % 2 == 0:
+            raise ValueError("distance must be odd")
+
         # 1. detectors: coordinates (x, y, t) and type (X or Z)
+        # Stim gives every detector its stabilizer's (x, y) position on the chip and the round t it compares
+        self.number_of_detectors = detector_error_model.num_detectors
+        coordinates_by_detector = detector_error_model.get_detector_coordinates()
+        self.detector_coordinates = np.array([coordinates_by_detector[detector] for detector in range(self.number_of_detectors)], dtype=np.float64)
+        if self.detector_coordinates.shape != (self.number_of_detectors, 3):
+            raise ValueError("every detector must have (x, y, t) coordinates")
+
+        # Stim doesn't say which type of stabilizer a detector belongs to, so it is worked out from the first round:
+        # the qubits start in a known state of the memory basis, so in the first round only the stabilizers of that type have a
+        # known expected result, and only they get detectors (Z-type stabilizers for "z", X-type for "x")
+        # so a detector has the memory basis' type if there is a first-round detector at the same (x, y), and the other type if not
+        # x stabilizer = 0, z stabilizer = 1 (as in ideal/codes.py)
+        memory_basis_type = 1 if basis == "z" else 0
+        first_round = self.detector_coordinates[:, 2].min()
+        first_round_positions = {(x, y) for x, y, t in self.detector_coordinates if t == first_round}
+        self.detector_types = np.array([memory_basis_type if (x, y) in first_round_positions else 1 - memory_basis_type for x, y, _ in self.detector_coordinates], dtype=np.int64)
 
         # 2. errors and edges: for each possible error, its probability, the detectors it fires, whether it flips the logical observable,
         #    and its parts (split at "^") - each distinct part is a matching edge
