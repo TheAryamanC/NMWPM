@@ -118,3 +118,28 @@ class GraphAttentionLayer(nn.Module):
         # mlp, then add the input back again
         stabilizer_vectors = self.feed_forward(self.mlp_norm(stabilizer_vectors)) + stabilizer_vectors
         return stabilizer_vectors
+
+# this is the full network
+# it takes in the detection events and the probability of every error
+# it returns 1 logit for each error
+class ErrorProbabilityPredictor(nn.Module):
+    def __init__(self, detector_graph, hidden_dimension, number_of_heads, number_of_detector_layers, number_of_error_layers):
+        super().__init__()
+        # 1. detection events -> initial detector vectors (type, positional encoding of (x, y, t), learned ID)
+        # 2. graph layers over the detectors
+        # 3. detector vectors -> initial error vectors (average of its X-type and Z-type detectors, fixed error features, probability)
+        # 4. message-passing layers over the errors
+        # 5. error vectors -> 1 logit per error
+        pass
+
+    def forward(self, detection_events, error_probabilities):
+        # 1. detection events -> initial detector vectors
+        # 2. graph layers over the detectors
+        # 3. detector vectors -> initial error vectors
+        # 4. message-passing layers over the errors
+        # 5. error vectors -> 1 logit per error (the probability's log-odds + the learned correction)
+        pass
+
+# builds the network from the configuration saved in a checkpoint
+def build_model(detector_graph, configuration):
+    pass
