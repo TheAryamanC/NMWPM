@@ -69,6 +69,12 @@ class DetectorGraph:
         if distance % 2 == 0:
             raise ValueError("distance must be odd")
 
+        # kept so the probabilities at another error probability can be worked out later (probability_of_each_error),
+        # and so a saved model can be checked against the graph it is loaded onto
+        self.detector_error_model = detector_error_model
+        self.basis = basis
+        self.distance = distance
+
         # 1. detectors: coordinates (x, y, t) and type (X or Z)
         # Stim gives every detector its stabilizer's (x, y) position on the chip and the round t it compares
         self.number_of_detectors = detector_error_model.num_detectors
@@ -203,3 +209,17 @@ class DetectorGraph:
             if len(detectors) > 0:
                 self.error_features[error, 5] = np.ptp(detector_rounds[detectors])
                 self.error_features[error, 6] = detector_rounds[detectors].mean() / distance
+
+    # the probability of every error at another error probability, in the same order as the errors above
+    # which errors exist, and which detectors and edges each one touches, doesn't depend on the error probability - only the number in "error(...)" changes
+    # so the graph is built once, and only the probabilities are read again (training uses several error probabilities, and so does the evaluation)
+    def probability_of_each_error(self, error_probability):
+        # the inputs are checked by build_circuit
+        new_detector_error_model = build_detector_error_model(self.basis, self.distance, error_probability)
+        new_errors = [instruction for instruction in new_detector_error_model.flattened() if instruction.type == "error"]
+        old_errors = [instruction for instruction in self.detector_error_model.flattened() if instruction.type == "error"]
+
+        # the probabilities only belong to the right errors if every error line fires the same detectors and logical observable, in the same order
+        if len(new_errors) != len(old_errors) or any(new.targets_copy() != old.targets_copy() for new, old in zip(new_errors, old_errors)):
+            raise ValueError(f"the detector error model at error probability {error_probability} has different errors from the graph's, so its probabilities can't be matched to them")
+        return np.array([instruction.args_copy()[0] for instruction in new_errors], dtype=np.float64)
