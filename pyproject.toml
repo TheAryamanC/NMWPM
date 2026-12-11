@@ -1,0 +1,55 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nmwpm"
+dynamic = ["version"]
+description = "Neural minimum-weight perfect matching decoders for surface codes, with pretrained models and Stim/sinter integration"
+readme = {file = "README", content-type = "text/plain"}
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+keywords = ["quantum error correction", "surface code", "neural network", "MWPM", "decoder", "stim", "sinter"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Physics",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+]
+dependencies = [
+    "numpy>=1.24",
+    "scipy>=1.9",
+    "torch>=2.0",
+    "stim>=1.14",
+    "pymatching>=2.3",
+]
+
+[project.optional-dependencies]
+sinter = [
+    "sinter>=1.16",
+]
+
+[project.scripts]
+nmwpm-train = "nmwpm.ideal.train:main"
+nmwpm-evaluate = "nmwpm.ideal.evaluate:main"
+nmwpm-train-circuit = "nmwpm.realistic.train:main"
+nmwpm-evaluate-circuit = "nmwpm.realistic.evaluate:main"
+nmwpm-models = "nmwpm.pretrained:main"
+
+[project.urls]
+Repository = "https://github.com/TheAryamanC/NMWPM"
+Releases = "https://github.com/TheAryamanC/NMWPM/releases"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["nmwpm", "nmwpm.*"]
+
+[tool.setuptools.dynamic]
+version = {attr = "nmwpm.__version__"}
+
+[tool.setuptools.package-data]
+nmwpm = ["pretrained_manifest.json"]

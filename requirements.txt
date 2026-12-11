@@ -1,0 +1,7 @@
+numpy>=1.24
+scipy>=1.9
+torch>=2.0
+stim>=1.14
+pymatching>=2.3
+# optional: only for nmwpm.sinter_decoder
+sinter>=1.16
