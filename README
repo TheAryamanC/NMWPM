@@ -22,6 +22,5 @@ This repo contains my work for SPIE Quantum West. I am working on improving the 
 -Training is done
 
 12/11:
--Decoding and evaluation complete
--Next is Stim/sinter interfaces + making it a package
+-Decoding and evaluation, Stim/sinter interfaces + making it a package complete
 -Last is training models for release
