@@ -7,7 +7,6 @@
 #   MWPM: every qubit gets the same weight, and X and Z errors are matched separately
 #   correlated MWPM: our two-pass correlated matching (correlated_correction), using the noise model's probabilities instead of the network's
 #   PyMatching correlated: PyMatching's own correlated matching (enable_correlations)
-#
 # The results in the writeup are (100,000 runs per error probability):
 #   depolarizing models: failures added up over p = 0.08, 0.10, 0.12, 0.14 and 0.16
 #   the other noise models (rotated L = 7): p = 0.07
@@ -23,7 +22,7 @@ import stim
 import torch
 
 from .codes import CSSCode, check_integer, check_real
-from .decoder import Decoder, correlated_correction
+from .decode import Decoder, correlated_correction
 
 # the network is run on this many runs at a time, so the GPU memory does not run out
 RUNS_PER_NETWORK_CALL = 500
