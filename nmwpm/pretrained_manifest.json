@@ -1,0 +1,367 @@
+{
+ "version": "1.0.0",
+ "models": [
+  {
+   "name": "qubit16-deep",
+   "setting": "ideal",
+   "code": "rotated",
+   "lattice_size": 5,
+   "noise": "depolarizing",
+   "file": "qubit16-deep_rotated_L5_depolarizing.pt",
+   "sha256": "26bb32dda85cc66f58296c7a56e405ba0a8f152fd6adba08ff40e4b09fe2ebc6",
+   "bytes": 163429,
+   "parameters": 29208
+  },
+  {
+   "name": "qubit128",
+   "setting": "ideal",
+   "code": "rotated",
+   "lattice_size": 5,
+   "noise": "depolarizing",
+   "file": "qubit128_rotated_L5_depolarizing.pt",
+   "sha256": "9e33df45ce2236b0e032f0d297dfaf3926435f798c74b5a0844d7cda3ad7c0e6",
+   "bytes": 6840665,
+   "parameters": 1698596
+  },
+  {
+   "name": "qubit16-deep",
+   "setting": "ideal",
+   "code": "rotated",
+   "lattice_size": 7,
+   "noise": "depolarizing",
+   "file": "qubit16-deep_rotated_L7_depolarizing.pt",
+   "sha256": "83d74043182a99314b26848093de1331b464d37ba6f77d46026d4fb88b38dd45",
+   "bytes": 170405,
+   "parameters": 29976
+  },
+  {
+   "name": "qubit128",
+   "setting": "ideal",
+   "code": "rotated",
+   "lattice_size": 7,
+   "noise": "depolarizing",
+   "file": "qubit128_rotated_L7_depolarizing.pt",
+   "sha256": "95ba448c0f8627cfa401d580c0c9857fb9294fd146907cf2d6c04cb4c9fb4898",
+   "bytes": 6869081,
+   "parameters": 1704740
+  },
+  {
+   "name": "qubit16-deep",
+   "setting": "ideal",
+   "code": "rotated",
+   "lattice_size": 9,
+   "noise": "depolarizing",
+   "file": "qubit16-deep_rotated_L9_depolarizing.pt",
+   "sha256": "6ad5ff94210ab61ef3eaeb073be0664aa7b0d7620b282869b8116add678c5500",
+   "bytes": 181477,
+   "parameters": 31000
+  },
+  {
+   "name": "qubit128",
+   "setting": "ideal",
+   "code": "rotated",
+   "lattice_size": 9,
+   "noise": "depolarizing",
+   "file": "qubit128_rotated_L9_depolarizing.pt",
+   "sha256": "d1e257577af79600cf93163cdf4e487d40d9fee79ee540a888882fe53a33749d",
+   "bytes": 6908825,
+   "parameters": 1712932
+  },
+  {
+   "name": "qubit16-deep",
+   "setting": "ideal",
+   "code": "toric",
+   "lattice_size": 6,
+   "noise": "depolarizing",
+   "file": "qubit16-deep_toric_L6_depolarizing.pt",
+   "sha256": "16676d8f1287436a8430485338659a646ccabd746d5827e5b0ea55afc17852ca",
+   "bytes": 177439,
+   "parameters": 30708
+  },
+  {
+   "name": "qubit128",
+   "setting": "ideal",
+   "code": "toric",
+   "lattice_size": 6,
+   "noise": "depolarizing",
+   "file": "qubit128_toric_L6_depolarizing.pt",
+   "sha256": "efe43e4e48182fc51c237d0933e7ef18a0b259b6bf21e14ca6a826f1439a8589",
+   "bytes": 6896787,
+   "parameters": 1710596
+  },
+  {
+   "name": "qubit16-deep",
+   "setting": "ideal",
+   "code": "toric",
+   "lattice_size": 8,
+   "noise": "depolarizing",
+   "file": "qubit16-deep_toric_L8_depolarizing.pt",
+   "sha256": "de570c8044b002a23ae01b806508499bd17614825b10587bed151e36f2d78b0e",
+   "bytes": 200543,
+   "parameters": 32500
+  },
+  {
+   "name": "qubit128",
+   "setting": "ideal",
+   "code": "toric",
+   "lattice_size": 8,
+   "noise": "depolarizing",
+   "file": "qubit128_toric_L8_depolarizing.pt",
+   "sha256": "b81d01fe25efcf61ea0f71495d3773c434b3ee57e62861c076fbf6e70f22bfba",
+   "bytes": 6970067,
+   "parameters": 1724932
+  },
+  {
+   "name": "qubit16-deep",
+   "setting": "ideal",
+   "code": "toric",
+   "lattice_size": 10,
+   "noise": "depolarizing",
+   "file": "qubit16-deep_toric_L10_depolarizing.pt",
+   "sha256": "f6fcaaf6bf6bf6bf9b1f225fbfeaf7a04a2be33097753533e814ecbdd57f7ccc",
+   "bytes": 239522,
+   "parameters": 34804
+  },
+  {
+   "name": "qubit128",
+   "setting": "ideal",
+   "code": "toric",
+   "lattice_size": 10,
+   "noise": "depolarizing",
+   "file": "qubit128_toric_L10_depolarizing.pt",
+   "sha256": "2507b5c2a834512d37cc62148463ca51290a710fecfa9bbdbaa6743f38763de8",
+   "bytes": 7073558,
+   "parameters": 1743364
+  },
+  {
+   "name": "qubit16-deep",
+   "setting": "ideal",
+   "code": "rotated",
+   "lattice_size": 7,
+   "noise": "biased10",
+   "file": "qubit16-deep_rotated_L7_biased10.pt",
+   "sha256": "a454e942bcff0c6612cd9e7ea5e0b415dbb227a6edcff5d593ec962822098bf4",
+   "bytes": 169689,
+   "parameters": 29976
+  },
+  {
+   "name": "qubit128",
+   "setting": "ideal",
+   "code": "rotated",
+   "lattice_size": 7,
+   "noise": "biased10",
+   "file": "qubit128_rotated_L7_biased10.pt",
+   "sha256": "308da87b8d57ad2b586e0e1a5bd227f81a0e284fcfe259cbe49c0ee6aa29eb9d",
+   "bytes": 6868557,
+   "parameters": 1704740
+  },
+  {
+   "name": "qubit16-deep",
+   "setting": "ideal",
+   "code": "rotated",
+   "lattice_size": 7,
+   "noise": "biased100",
+   "file": "qubit16-deep_rotated_L7_biased100.pt",
+   "sha256": "7a6292a5d37ebe5959f155ac5e55791907f94ca3843dc121939494461ca3e825",
+   "bytes": 169820,
+   "parameters": 29976
+  },
+  {
+   "name": "qubit128",
+   "setting": "ideal",
+   "code": "rotated",
+   "lattice_size": 7,
+   "noise": "biased100",
+   "file": "qubit128_rotated_L7_biased100.pt",
+   "sha256": "a9f0d6d5d1cb81d1de96b10dce329a04d3b66aade0a3ecbace918da6de7efd2c",
+   "bytes": 6868688,
+   "parameters": 1704740
+  },
+  {
+   "name": "qubit16-deep",
+   "setting": "ideal",
+   "code": "rotated",
+   "lattice_size": 7,
+   "noise": "pauli_xy",
+   "file": "qubit16-deep_rotated_L7_pauli_xy.pt",
+   "sha256": "4aec5403b9667c829900e2ec75b1c8c3d069a60d0c119564ee7b0816680b7b80",
+   "bytes": 169689,
+   "parameters": 29976
+  },
+  {
+   "name": "qubit128",
+   "setting": "ideal",
+   "code": "rotated",
+   "lattice_size": 7,
+   "noise": "pauli_xy",
+   "file": "qubit128_rotated_L7_pauli_xy.pt",
+   "sha256": "2ae0ca2d68847416fec37c5f945e051df5ff593328dc001fd0e6b6f627d35fe3",
+   "bytes": 6868557,
+   "parameters": 1704740
+  },
+  {
+   "name": "qubit16-deep",
+   "setting": "ideal",
+   "code": "rotated",
+   "lattice_size": 7,
+   "noise": "y_only",
+   "file": "qubit16-deep_rotated_L7_y_only.pt",
+   "sha256": "88aa60f807b8be0a73372fe8ef00f4f9b9bc0f6019c9b00db927b7b85a288214",
+   "bytes": 169427,
+   "parameters": 29976
+  },
+  {
+   "name": "qubit128",
+   "setting": "ideal",
+   "code": "rotated",
+   "lattice_size": 7,
+   "noise": "y_only",
+   "file": "qubit128_rotated_L7_y_only.pt",
+   "sha256": "01170735d195eae966f7521c97a6fa26ff5fbe1d40a29078ad9fb0bc57d11fb3",
+   "bytes": 6868295,
+   "parameters": 1704740
+  },
+  {
+   "name": "qubit16-deep",
+   "setting": "ideal",
+   "code": "rotated",
+   "lattice_size": 7,
+   "noise": "x_only",
+   "file": "qubit16-deep_rotated_L7_x_only.pt",
+   "sha256": "4f0368becd80fe2aec48b6f222bf14cc9288008c6b5bd40755757e0d27b52c53",
+   "bytes": 169427,
+   "parameters": 29976
+  },
+  {
+   "name": "qubit128",
+   "setting": "ideal",
+   "code": "rotated",
+   "lattice_size": 7,
+   "noise": "x_only",
+   "file": "qubit128_rotated_L7_x_only.pt",
+   "sha256": "43a4d4ea077f82ccc715b7352d9d06d88374885bc9258e77a7c4d3106c49761e",
+   "bytes": 6868295,
+   "parameters": 1704740
+  },
+  {
+   "name": "circuit16",
+   "setting": "realistic",
+   "basis": "z",
+   "distance": 3,
+   "file": "circuit16_rotated_memory_z_d3.pt",
+   "sha256": "12b18fb2ddabc6325c3d5c3aeacf2655636f9b88983a6a7d5ffb01bbddba1a69",
+   "bytes": 146518,
+   "parameters": 26693
+  },
+  {
+   "name": "circuit16",
+   "setting": "realistic",
+   "basis": "z",
+   "distance": 5,
+   "file": "circuit16_rotated_memory_z_d5.pt",
+   "sha256": "add9ae5f7d88a3178742d6367b0159723537c19dfc34db9dae48782a3b394458",
+   "bytes": 152662,
+   "parameters": 28229
+  },
+  {
+   "name": "circuit16",
+   "setting": "realistic",
+   "basis": "z",
+   "distance": 7,
+   "file": "circuit16_rotated_memory_z_d7.pt",
+   "sha256": "a51775ce756c265d1c90d2d0f61ef27af8e09aacb86a3237cc2aad9c59c47da2",
+   "bytes": 166486,
+   "parameters": 31685
+  },
+  {
+   "name": "circuit16",
+   "setting": "realistic",
+   "basis": "x",
+   "distance": 3,
+   "file": "circuit16_rotated_memory_x_d3.pt",
+   "sha256": "5a65fb5657e89d5e92b64e40ab4e0efd57aa8faccd7c3a47fbb7c070d59d581e",
+   "bytes": 146518,
+   "parameters": 26693
+  },
+  {
+   "name": "circuit16",
+   "setting": "realistic",
+   "basis": "x",
+   "distance": 5,
+   "file": "circuit16_rotated_memory_x_d5.pt",
+   "sha256": "65d38d3fbe6e18b89d65949024d56be5619db1c7b9ea82d0d5a25413f5ae4922",
+   "bytes": 152662,
+   "parameters": 28229
+  },
+  {
+   "name": "circuit16",
+   "setting": "realistic",
+   "basis": "x",
+   "distance": 7,
+   "file": "circuit16_rotated_memory_x_d7.pt",
+   "sha256": "1cf9bbe13c62403b1da9d52631edd3135290199329543642064b53817db6f934",
+   "bytes": 166486,
+   "parameters": 31685
+  },
+  {
+   "name": "circuit128",
+   "setting": "realistic",
+   "basis": "z",
+   "distance": 3,
+   "file": "circuit128_rotated_memory_z_d3.pt",
+   "sha256": "40d98065c3c89eccf37acfbc2b6d0e7f15d2955706e4e98f606b11b988ef2dbc",
+   "bytes": 6316739,
+   "parameters": 1569185
+  },
+  {
+   "name": "circuit128",
+   "setting": "realistic",
+   "basis": "z",
+   "distance": 5,
+   "file": "circuit128_rotated_memory_z_d5.pt",
+   "sha256": "8f645a5ef3f0c20f939d92b55436772f301e9cd8e05b3b0abb078694a420f1d5",
+   "bytes": 6365891,
+   "parameters": 1581473
+  },
+  {
+   "name": "circuit128",
+   "setting": "realistic",
+   "basis": "z",
+   "distance": 7,
+   "file": "circuit128_rotated_memory_z_d7.pt",
+   "sha256": "189c361b04e6c89e69f726920f9049f1bf7137fefa7e89d92f1f9f0a02fec7a5",
+   "bytes": 6476483,
+   "parameters": 1609121
+  },
+  {
+   "name": "circuit128",
+   "setting": "realistic",
+   "basis": "x",
+   "distance": 3,
+   "file": "circuit128_rotated_memory_x_d3.pt",
+   "sha256": "cce2ab70be7a6e24a029ebf6e105753018c7eda02f986e629e318d54fa1557d3",
+   "bytes": 6316739,
+   "parameters": 1569185
+  },
+  {
+   "name": "circuit128",
+   "setting": "realistic",
+   "basis": "x",
+   "distance": 5,
+   "file": "circuit128_rotated_memory_x_d5.pt",
+   "sha256": "953f3e2122da1db1069e420beeeff762b8c42295030610ad13c7d055ce33fbdc",
+   "bytes": 6365891,
+   "parameters": 1581473
+  },
+  {
+   "name": "circuit128",
+   "setting": "realistic",
+   "basis": "x",
+   "distance": 7,
+   "file": "circuit128_rotated_memory_x_d7.pt",
+   "sha256": "08426e996f60f33ac396330b4f7d697c150c618d634191945862106e53c9659c",
+   "bytes": 6476483,
+   "parameters": 1609121
+  }
+ ]
+}

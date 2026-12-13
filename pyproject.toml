@@ -6,7 +6,8 @@ build-backend = "setuptools.build_meta"
 name = "nmwpm"
 dynamic = ["version"]
 description = "Neural minimum-weight perfect matching decoders for surface codes, with pretrained models and Stim/sinter integration"
-readme = {file = "README", content-type = "text/plain"}
+readme = {file = "README", content-type = "text/markdown"}
+authors = [{ name = "Aryaman Chawla" }]
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.10"
